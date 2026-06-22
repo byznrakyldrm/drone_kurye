@@ -1,0 +1,45 @@
+services:
+  dronekurye:
+    build: .
+    container_name: dronekurye-app
+    restart: always
+    ports:
+      - "8085:8080"
+    volumes:
+      - dronekurye_data:/app/data
+    env_file:
+      - .env
+    environment:
+      - ASPNETCORE_ENVIRONMENT=${ASPNETCORE_ENVIRONMENT:-Production}
+      - ASPNETCORE_URLS=http://+:8080
+      - ConnectionStrings__Default=Data Source=/app/data/dronekurye.db
+      - Jwt__Secret=${JWT_SECRET}
+      - Jwt__Issuer=DroneKurye
+      - Jwt__Audience=DroneKuryeClient
+      - Jwt__AccessTokenMinutes=60
+      - Jwt__RefreshTokenDays=30
+      - AI__GroqApiKey=${GROQ_API_KEY}
+      - AI__GeminiApiKey=${GEMINI_API_KEY}
+      - AI__Provider=${AI_PROVIDER:-Groq}
+      - Iyzico__ApiKey=${IYZICO_API_KEY:-}
+      - Iyzico__SecretKey=${IYZICO_SECRET_KEY:-}
+      - Iyzico__BaseUrl=${IYZICO_BASE_URL:-https://sandbox-api.iyzipay.com}
+      - AllowedOrigins=${ALLOWED_ORIGINS:-*}
+    networks:
+      - dronekurye_net
+      - nginx_network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+volumes:
+  dronekurye_data:
+
+networks:
+  dronekurye_net:
+    driver: bridge
+  nginx_network:
+    external: true

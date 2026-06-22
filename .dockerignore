@@ -1,0 +1,11 @@
+.env
+.env.*
+bin/
+obj/
+.vs/
+*.db
+*.db-shm
+*.db-wal
+appsettings.Development.json
+run_out.txt
+run_err.txt

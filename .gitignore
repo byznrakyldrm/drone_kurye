@@ -1,0 +1,24 @@
+# Secrets
+.env
+appsettings.Development.json
+appsettings.*.json
+!appsettings.json
+!appsettings.example.json
+
+# Database
+*.db
+*.db-shm
+*.db-wal
+
+# Build outputs
+bin/
+obj/
+
+# IDE
+.vs/
+.vscode/
+*.user
+
+# OS
+.DS_Store
+Thumbs.db

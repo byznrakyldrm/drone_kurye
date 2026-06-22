@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Drone Courier — Hybrid Delivery System</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: #0d1117;
+            color: #e6edf3;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        /* Navbar */
+        nav {
+            background: #161b22;
+            border-bottom: 1px solid #30363d;
+            padding: 0 24px;
+            height: 56px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 200;
+        }
+
+        .nav-logo {
+            font-size: 18px;
+            font-weight: 700;
+            color: #58a6ff;
+        }
+
+        .nav-right {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .btn-outline {
+            padding: 7px 18px;
+            border: 1px solid #30363d;
+            border-radius: 8px;
+            background: transparent;
+            color: #e6edf3;
+            font-size: 13px;
+            cursor: pointer;
+            text-decoration: none;
+        }
+
+        .btn-primary {
+            padding: 7px 18px;
+            border: none;
+            border-radius: 8px;
+            background: #238636;
+            color: #fff;
+            font-size: 13px;
+            cursor: pointer;
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+            .btn-primary:hover {
+                background: #2ea043;
+            }
+
+        /* Hero */
+        .hero {
+            padding: 60px 24px 40px;
+            text-align: center;
+            max-width: 700px;
+            margin: 0 auto;
+        }
+
+            .hero h1 {
+                font-size: 38px;
+                font-weight: 700;
+                line-height: 1.2;
+                margin-bottom: 16px;
+            }
+
+                .hero h1 span {
+                    color: #58a6ff;
+                }
+
+            .hero p {
+                font-size: 16px;
+                color: #8b949e;
+                line-height: 1.7;
+                margin-bottom: 28px;
+            }
+
+        .hero-btns {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        /* Live map preview */
+        .map-section {
+            position: relative;
+            margin: 0 24px 40px;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid #30363d;
+        }
+
+        #preview-map {
+            height: 380px;
+        }
+
+        .map-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to bottom, transparent 40%, #0d111799 70%, #0d1117ee 100%);
+            pointer-events: none;
+        }
+
+        .map-lock {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            padding: 24px;
+            text-align: center;
+        }
+
+        .map-lock-card {
+            background: #161b22ee;
+            border: 1px solid #30363d;
+            border-radius: 10px;
+            padding: 20px 24px;
+            display: inline-block;
+            backdrop-filter: blur(4px);
+        }
+
+            .map-lock-card h3 {
+                font-size: 16px;
+                margin-bottom: 6px;
+            }
+
+            .map-lock-card p {
+                font-size: 13px;
+                color: #8b949e;
+                margin-bottom: 14px;
+            }
+
+        .live-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #3fb950;
+            animation: pulse 1.5s infinite;
+            margin-right: 6px;
+            vertical-align: middle;
+        }
+
+        @keyframes pulse {
+            0%,100% {
+                opacity: 1
+            }
+
+            50% {
+                opacity: .4
+            }
+        }
+
+        /* Stats */
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 12px;
+            margin: 0 24px 40px;
+        }
+
+        .stat-card {
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .stat-val {
+            font-size: 32px;
+            font-weight: 700;
+            color: #58a6ff;
+            margin-bottom: 4px;
+        }
+
+        .stat-lbl {
+            font-size: 12px;
+            color: #8b949e;
+        }
+
+        /* Blurred telemetry preview */
+        .telemetry-section {
+            margin: 0 24px 40px;
+            position: relative;
+        }
+
+            .telemetry-section h2 {
+                font-size: 18px;
+                font-weight: 600;
+                margin-bottom: 16px;
+            }
+
+        .telemetry-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+            gap: 10px;
+        }
+
+        .tcard {
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 10px;
+            padding: 14px;
+        }
+
+        .tcard-label {
+            font-size: 11px;
+            color: #8b949e;
+            text-transform: uppercase;
+            letter-spacing: .05em;
+            margin-bottom: 6px;
+        }
+
+        .tcard-value {
+            font-size: 22px;
+            font-weight: 600;
+            color: #e6edf3;
+        }
+
+        .blurred {
+            filter: blur(6px);
+            user-select: none;
+            pointer-events: none;
+        }
+
+        .lock-overlay {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #0d111780;
+            border-radius: 10px;
+        }
+
+        .lock-overlay-card {
+            background: #161b22;
+            border: 1px solid #58a6ff;
+            border-radius: 10px;
+            padding: 20px 28px;
+            text-align: center;
+        }
+
+            .lock-overlay-card p {
+                font-size: 13px;
+                color: #8b949e;
+                margin-bottom: 12px;
+            }
+
+        /* Features */
+        .features {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 16px;
+            margin: 0 24px 40px;
+        }
+
+        .feature-card {
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 10px;
+            padding: 20px;
+        }
+
+        .feature-icon {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .feature-card h3 {
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        .feature-card p {
+            font-size: 13px;
+            color: #8b949e;
+            line-height: 1.6;
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 24px;
+            font-size: 12px;
+            color: #8b949e;
+            border-top: 1px solid #21262d;
+        }
+    </style>
+</head>
+<body>
+
+    <nav>
+        <span class="nav-logo">🚁 Drone Courier</span>
+        <div class="nav-right">
+            <a href="/login.html" class="btn-outline">Log In</a>
+            <a href="/login.html" class="btn-primary">Start Free</a>
+        </div>
+    </nav>
+
+    <!-- Hero -->
+    <div class="hero">
+        <h1>Delivery <span>by Drone</span> to Hard-to-Reach Places</h1>
+        <p>The electric vehicle travels to the end of the road, and the DJI M300 RTK drone completes the delivery across off-road mountainous terrain. Features real-time telemetry, 3D orientation, and live map tracking.</p>
+        <div class="hero-btns">
+            <a href="/login.html" class="btn-primary">Sign Up Free</a>
+            <a href="/login.html" class="btn-outline">Log In</a>
+        </div>
+    </div>
+
+    <!-- Live map preview -->
+    <div class="map-section">
+        <div id="preview-map"></div>
+        <div class="map-overlay"></div>
+        <div class="map-lock">
+            <div class="map-lock-card">
+                <h3><span class="live-dot"></span>Live Drone Tracking</h3>
+                <p>Log in to view the real-time map, path routing, and active delivery status.</p>
+                <a href="/login.html" class="btn-primary">Log In — It's Free</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats">
+        <div class="stat-card"><div class="stat-val">3</div><div class="stat-lbl">Active Delivery Zones</div></div>
+        <div class="stat-card"><div class="stat-val">22 m/s</div><div class="stat-lbl">Max Drone Speed</div></div>
+        <div class="stat-card"><div class="stat-val">150 m</div><div class="stat-lbl">Max Flight Altitude</div></div>
+        <div class="stat-card"><div class="stat-val">RTK</div><div class="stat-lbl">GPS Precision</div></div>
+    </div>
+
+    <!-- Locked telemetry preview -->
+    <div class="telemetry-section">
+        <h2>Live Telemetry <span style="font-size:13px;color:#8b949e;font-weight:400">(Authentication Required)</span></h2>
+        <div style="position:relative">
+            <div class="telemetry-grid blurred">
+                <div class="tcard"><div class="tcard-label">Altitude</div><div class="tcard-value">73.4 m</div></div>
+                <div class="tcard"><div class="tcard-label">Speed</div><div class="tcard-value">16.2 m/s</div></div>
+                <div class="tcard"><div class="tcard-label">Battery</div><div class="tcard-value" style="color:#3fb950">87%</div></div>
+                <div class="tcard"><div class="tcard-label">Signal</div><div class="tcard-value">94%</div></div>
+                <div class="tcard"><div class="tcard-label">RTK</div><div class="tcard-value" style="font-size:15px;color:#3fb950">Fix</div></div>
+                <div class="tcard"><div class="tcard-label">Flight Mode</div><div class="tcard-value" style="font-size:15px;color:#3fb950">Normal</div></div>
+                <div class="tcard"><div class="tcard-label">Roll</div><div class="tcard-value">-2.1°</div></div>
+                <div class="tcard"><div class="tcard-label">Pitch</div><div class="tcard-value">3.4°</div></div>
+            </div>
+            <div class="lock-overlay">
+                <div class="lock-overlay-card">
+                    <p>Log in to gain full access to real-time telemetry stream metrics.</p>
+                    <a href="/login.html" class="btn-primary">Log In</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Features -->
+    <div class="features">
+        <div class="feature-card">
+            <div class="feature-icon">🗺️</div>
+            <h3>Live Map Tracking</h3>
+            <p>Track the live position of both the ground vehicle and the drone on OpenStreetMap. Monitor flight paths and shipping states instantly.</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon">📡</div>
+            <h3>RTK GPS Accuracy</h3>
+            <p>Centimeter-level positioning accuracy with DJI M300 RTK. IMU orientation (Roll/Pitch/Yaw) and motor RPM telemetry are actively streamed.</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon">🚐</div>
+            <h3>Hybrid Delivery</h3>
+            <p>The electric delivery van drives to the last accessible point. The drone takes off to complete operations over trackless, mountainous, or rugged terrain.</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon">🛸</div>
+            <h3>3D Orientation View</h3>
+            <p>Visualize the authentic 3D model of the DJI M300 RTK directly inside your web browser. Monitor structural changes with smooth animations.</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon">📊</div>
+            <h3>Historical Analytics</h3>
+            <p>Examine flight logs using interactive dashboards. Extract actionable insights from accumulated battery, velocity, and signal data.</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon">🔔</div>
+            <h3>Smart Notifications</h3>
+            <p>Critical threshold alerts including low battery status, obstacle detection flags, and automatic failsafe mode triggers are broadcast instantly.</p>
+        </div>
+    </div>
+
+    <footer>
+        © 2026 Drone Courier — Hybrid Delivery System &nbsp;|&nbsp;
+        <a href="/login.html" style="color:#58a6ff;text-decoration:none">Log In</a>
+    </footer>
+
+    <script>
+        // Map Preview — purely static placeholder layout without telemetry loops
+        var map = L.map('preview-map', { zoomControl: false, attributionControl: false, dragging: false, scrollWheelZoom: false })
+            .setView([39.780, 30.700], 10);
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+        function makeIcon(emoji, size) {
+            return L.divIcon({
+                html: '<div style="font-size:' + size + 'px;line-height:1;filter:drop-shadow(0 2px 6px #000)">' + emoji + '</div>',
+                iconSize: [size, size], iconAnchor: [size / 2, size / 2], className: ''
+            });
+        }
+
+        // Static Landmarks — Demo coordinates
+        L.marker([39.7767, 30.5206], { icon: makeIcon('🏭', 22) }).addTo(map).bindPopup('Warehouse');
+        L.marker([39.7620, 30.9480], { icon: makeIcon('🅿', 18) }).addTo(map);
+        L.marker([39.8200, 31.0400], { icon: makeIcon('📦', 20) }).addTo(map);
+        L.marker([39.7200, 30.7800], { icon: makeIcon('🅿', 18) }).addTo(map);
+        L.marker([39.6600, 30.6900], { icon: makeIcon('📦', 20) }).addTo(map);
+        L.marker([39.8800, 30.5500], { icon: makeIcon('🅿', 18) }).addTo(map);
+        L.marker([39.9500, 30.4800], { icon: makeIcon('📦', 20) }).addTo(map);
+
+        // Demo markers — stationary positions
+        var demoMarker = L.marker([39.7900, 30.7200], { icon: makeIcon('🚁', 30) }).addTo(map);
+        var demoVehicle = L.marker([39.7620, 30.9480], { icon: makeIcon('🚐', 26) }).addTo(map);
+
+        // Demo route connections
+        L.polyline([[39.7767, 30.5206], [39.7620, 30.9480]], { color: '#3fb95060', weight: 2, dashArray: '4,4' }).addTo(map);
+        L.polyline([[39.7620, 30.9480], [39.8200, 31.0400]], { color: '#58a6ff60', weight: 2, dashArray: '6,4' }).addTo(map);
+
+        // Red boundary regions
+        [[39.8200, 31.0400], [39.6600, 30.6900], [39.9500, 30.4800]].forEach(function (ll) {
+            L.circle(ll, { color: '#f85149', fillColor: '#f8514920', fillOpacity: 1, weight: 1, radius: 600 }).addTo(map);
+        });
+    </script>
+</body>
+</html>

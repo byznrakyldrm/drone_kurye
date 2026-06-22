@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Drone Kurye — Live Map</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/7.0.5/signalr.min.js"></script>
+<script src="/auth.js"></script>
+<script src="/notifications.js"></script>
+<script src="/ads.js"></script>
+<style>
+  .ad-container { margin: 10px 0; }
+  .ad-placeholder { background: #1c2128; border: 2px dashed #30363d; border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+  .ad-placeholder span { font-size: 11px; color: #484f58; text-transform: uppercase; letter-spacing: .08em; }
+  .ad-300x250 .ad-placeholder { width: 280px; height: 250px; }
+</style>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0d1117; color: #e6edf3; font-family: 'Segoe UI', sans-serif; display: flex; flex-direction: column; height: 100vh; }
+  #navbar-container { flex-shrink: 0; }
+  .map-layout { display: flex; flex: 1; overflow: hidden; }
+  #map { flex: 1; }
+  .sidebar { width: 300px; background: #161b22; border-left: 1px solid #30363d; overflow-y: auto; flex-shrink: 0; }
+  @media (max-width: 700px) { .map-layout { flex-direction: column; } .sidebar { width: 100%; height: 320px; border-left: none; border-top: 1px solid #30363d; } }
+  .sb { padding: 12px 14px; border-bottom: 1px solid #21262d; }
+  .sb-title { font-size: 11px; font-weight: 600; color: #8b949e; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 8px; }
+  .status-bar { display: flex; align-items: center; gap: 8px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #3fb950; animation: pulse 1.5s infinite; }
+  .dot.off { background: #f85149; animation: none; }
+  @keyframes pulse { 0%,100%{opacity:1}50%{opacity:.4} }
+  .row { display: flex; justify-content: space-between; align-items: center; padding: 4px 0; font-size: 12px; border-bottom: 1px solid #0d1117; }
+  .row:last-child { border-bottom: none; }
+  .lbl { color: #8b949e; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 500; }
+  .g { background: #1a3a2a; color: #3fb950; }
+  .y { background: #2d2a1a; color: #d29922; }
+  .r { background: #3a1a1a; color: #f85149; }
+  .b { background: #1a2a3a; color: #58a6ff; }
+  .p { background: #2a1a3a; color: #a371f7; }
+  .dc { background: #0d1117; border: 1px solid #30363d; border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; }
+  .dn { font-size: 13px; font-weight: 600; margin-bottom: 3px; }
+  .dd { font-size: 11px; color: #8b949e; margin-bottom: 8px; }
+  .steps { display: flex; }
+  .step { flex: 1; text-align: center; font-size: 10px; color: #8b949e; position: relative; }
+  .step.active { color: #3fb950; font-weight: 600; }
+  .step.done   { color: #58a6ff; }
+  .step-dot { width: 8px; height: 8px; border-radius: 50%; background: #30363d; margin: 0 auto 3px; position: relative; z-index: 1; }
+  .step.active .step-dot { background: #3fb950; box-shadow: 0 0 5px #3fb950; }
+  .step.done .step-dot   { background: #58a6ff; }
+  .step-line { position: absolute; top: 3px; left: 50%; width: 100%; height: 2px; background: #30363d; z-index: 0; }
+  .step.done .step-line { background: #58a6ff; }
+  .step:last-child .step-line { display: none; }
+  .alert-box { background: #2d1a1a; border: 1px solid #f85149; border-radius: 6px; padding: 8px 12px; margin-top: 8px; font-size: 12px; color: #f85149; display: none; }
+  .alert-box.show { display: block; }
+  .btn-sm { padding: 5px 10px; border-radius: 6px; font-size: 11px; cursor: pointer; border: 1px solid #30363d; background: transparent; color: #8b949e; }
+  .btn-sm.on { border-color: #58a6ff; color: #58a6ff; background: #1a2a3a; }
+  .phase-banner { text-align: center; padding: 6px; border-radius: 6px; font-size: 12px; font-weight: 600; margin-bottom: 8px; }
+  .ph-wait    { background: #21262d; color: #8b949e; }
+  .ph-vehicle { background: #1a2a3a; color: #58a6ff; }
+  .ph-drone   { background: #2a1a3a; color: #a371f7; }
+  .ph-return  { background: #1a3a2a; color: #3fb950; }
+  .ph-depot   { background: #21262d; color: #d29922; }
+</style>
+</head>
+<body>
+<div id="navbar-container"></div>
+<div class="map-layout">
+  <div id="map"></div>
+  <div class="sidebar">
+    <div class="sb">
+      <div class="status-bar">
+        <div class="dot off" id="conn-dot"></div>
+        <span id="conn-text" style="font-size:12px;color:#8b949e">Connecting...</span>
+      </div>
+      <div class="alert-box" id="alert-box"></div>
+    </div>
+
+    <div class="sb">
+      <div id="phase-banner" class="phase-banner ph-wait">Connecting...</div>
+      <div class="sb-title">🚁 Drone</div>
+      <div class="row"><span class="lbl">Altitude</span><span id="d-alt">-</span></div>
+      <div class="row"><span class="lbl">Speed</span><span id="d-speed">-</span></div>
+      <div class="row"><span class="lbl">Battery</span><span id="d-bat">-</span></div>
+      <div class="row"><span class="lbl">Dist to Target</span><span id="d-dist">-</span></div>
+      <div class="row"><span class="lbl">Mode</span><span id="d-mode">-</span></div>
+    </div>
+
+    <div class="sb">
+      <div class="sb-title">🚐 Electric Vehicle</div>
+      <div class="row"><span class="lbl">Status</span><span id="v-status">-</span></div>
+      <div class="row"><span class="lbl">Drone Distance</span><span id="v-dist">-</span></div>
+    </div>
+
+    <div class="sb">
+      <div class="sb-title">📦 Deliveries</div>
+      <div id="deliveries-container"></div>
+    </div>
+
+    <div class="ad-container ad-300x250" data-ad-slot="map-sidebar">
+      <!-- Google AdSense - Insert AdSense code here when site goes live -->
+      <div class="ad-placeholder"><span>Ad Space — 300×250</span></div>
+    </div>
+
+    <div class="sb">
+      <div class="sb-title">Route Info</div>
+      <div class="row"><span class="lbl">Drone Route</span><span id="route-len">0 m</span></div>
+      <div class="row"><span class="lbl">Vehicle Route</span><span id="vehicle-route-len">0 m</span></div>
+      <div style="display:flex;gap:6px;margin-top:8px">
+        <button class="btn-sm" onclick="clearRoutes()">Clear</button>
+        <button class="btn-sm on" onclick="toggleFollow()" id="follow-btn">Follow: On</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+if (!requireAuth()) throw new Error("auth");
+renderNavbar("map");
+initNotifications();
+initAds();
+
+
+const ORS_KEY = "eyJvcmciOiI1YjNjZTM1OTc4NTExMTAwMDFjZjYyNDgiLCJpZCI6IjM2M2Q0MWJkYzlhMjQ0MGQ4MWZiNzA0NGJmZDBjZmFjIiwiaCI6Im11cm11cjY0In0=";
+
+// ── Map ───────────────────────────────────────────────────────────────────
+var map = L.map('map').setView([39.780, 30.700], 10);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  attribution: '© OpenStreetMap', maxZoom: 19
+}).addTo(map);
+
+function makeIcon(emoji, size) {
+  return L.divIcon({
+    html: '<div style="font-size:'+size+'px;line-height:1;filter:drop-shadow(0 2px 6px #000)">'+emoji+'</div>',
+    iconSize:[size,size], iconAnchor:[size/2,size/2], className:''
+  });
+}
+
+// ── Deliveries ────────────────────────────────────────────────────────────
+var START_LAT = 39.7767, START_LNG = 30.5206;
+var deliveries = [
+  { id:1, name:'Alpu Village Pharmacy', desc:'Off-road mountain village',   baseLat:39.7620, baseLng:30.9480, destLat:39.8200, destLng:31.0400, status:0 },
+  { id:2, name:'Sundiken Forest Tower', desc:'Mountain forest, no road',    baseLat:39.7200, baseLng:30.7800, destLat:39.6600, destLng:30.6900, status:0 },
+  { id:3, name:'Bozan Plateau',         desc:'High plateau, no road access', baseLat:39.8800, baseLng:30.5500, destLat:39.9500, destLng:30.4800, status:0 }
+];
+var statusNames  = ['Preparing','Vehicle En Route','Drone Flying','Delivered'];
+var statusBadges = ['y','b','p','g'];
+
+// ── Markers ───────────────────────────────────────────────────────────────
+var droneMarker   = L.marker([START_LAT, START_LNG], {icon: makeIcon('🚁', 32), zIndexOffset:1000}).addTo(map);
+var vehicleMarker = L.marker([START_LAT, START_LNG], {icon: makeIcon('🚐', 28), zIndexOffset:900}).addTo(map);
+L.marker([START_LAT, START_LNG], {icon: makeIcon('🏭', 24)}).addTo(map).bindPopup('<b>Depot</b><br>Starting point');
+
+deliveries.forEach(function(d) {
+  L.marker([d.destLat, d.destLng], {icon: makeIcon('📦', 26)}).addTo(map)
+   .bindPopup('<b>'+d.name+'</b><br>'+d.desc+'<br><span style="color:#f85149">⚠ No road access</span>');
+  L.marker([d.baseLat, d.baseLng], {icon: makeIcon('🅿', 20)}).addTo(map)
+   .bindPopup('<b>Base Point</b><br>End of road — '+d.name);
+  L.circle([d.destLat, d.destLng], {
+    color:'#f85149', fillColor:'#f8514920', fillOpacity:1, weight:1, radius:600
+  }).addTo(map).bindPopup('Off-road area — no vehicle access');
+});
+
+// ── Lines ─────────────────────────────────────────────────────────────────
+var droneRouteLine   = L.polyline([], {color:'#58a6ff', weight:2, opacity:0.8, dashArray:'6,4'}).addTo(map);
+var vehicleRouteLine = L.polyline([], {color:'#3fb950', weight:3, opacity:0.9}).addTo(map);
+var orsPlannedLine   = L.polyline([], {color:'#3fb95055', weight:2, dashArray:'4,4'}).addTo(map);
+var droneToVehicle   = L.polyline([], {color:'#a371f7', weight:1, opacity:0.5, dashArray:'3,6'}).addTo(map);
+
+var droneRoutePoints = [], vehicleRoutePoints = [];
+var followDrone = true, lastVehicleLat = START_LAT, lastVehicleLng = START_LNG;
+var activeIdx = 0, lastPhase = '';
+
+function toggleFollow() {
+  followDrone = !followDrone;
+  var btn = document.getElementById('follow-btn');
+  btn.textContent = 'Follow: '+(followDrone?'On':'Off');
+  btn.className = 'btn-sm'+(followDrone?' on':'');
+}
+function clearRoutes() {
+  droneRoutePoints=[]; vehicleRoutePoints=[];
+  droneRouteLine.setLatLngs([]); vehicleRouteLine.setLatLngs([]);
+}
+
+function calcDist(lat1,lng1,lat2,lng2) {
+  var R=6371000, dLat=(lat2-lat1)*Math.PI/180, dLng=(lng2-lng1)*Math.PI/180;
+  var a=Math.sin(dLat/2)*Math.sin(dLat/2)+Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLng/2)*Math.sin(dLng/2);
+  return Math.round(R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a)));
+}
+function routeLen(pts) { var t=0; for(var i=1;i<pts.length;i++) t+=calcDist(pts[i-1][0],pts[i-1][1],pts[i][0],pts[i][1]); return t; }
+function fmtDist(m) { return m>1000?(m/1000).toFixed(2)+' km':m+' m'; }
+
+function renderDeliveries() {
+  var steps=['Ready','Vehicle','Drone','Done'], html='';
+  deliveries.forEach(function(d) {
+    html+='<div class="dc"><div class="dn">'+d.name+' <span class="badge '+statusBadges[d.status]+'">'+statusNames[d.status]+'</span></div>';
+    html+='<div class="dd">'+d.desc+'</div><div class="steps">';
+    steps.forEach(function(s,i){
+      var cls=i<d.status?'done':i===d.status?'active':'';
+      html+='<div class="step '+cls+'"><div class="step-line"></div><div class="step-dot"></div><div>'+s+'</div></div>';
+    });
+    html+='</div></div>';
+  });
+  document.getElementById('deliveries-container').innerHTML=html;
+}
+renderDeliveries();
+
+// ── ORS route fetch + send to backend ────────────────────────────────────
+async function fetchAndSendRoute(fromLat, fromLng, toLat, toLng, isDepot) {
+  var path = [];
+  try {
+    var res = await fetch('https://api.openrouteservice.org/v2/directions/driving-car/geojson', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json','Authorization': ORS_KEY},
+      body: JSON.stringify({coordinates:[[fromLng,fromLat],[toLng,toLat]]})
+    });
+    if (res.ok) {
+      var data = await res.json();
+      var coords = data.features[0].geometry.coordinates;
+      path = coords.map(function(c){ return [c[1],c[0]]; });
+      orsPlannedLine.setLatLngs(path); // Show ORS route visually
+    } else {
+      throw new Error('ORS '+res.status);
+    }
+  } catch(e) {
+    console.warn('ORS fallback straight line:', e.message);
+    for (var i=0;i<=60;i++) path.push([fromLat+(toLat-fromLat)*i/60, fromLng+(toLng-fromLng)*i/60]);
+  }
+
+  // Send route to backend
+  await apiFetch('/api/Route/set', {
+    method: 'POST',
+    body: JSON.stringify({ path: path, isReturnToDepot: isDepot || false })
+  });
+}
+
+// ── SignalR ───────────────────────────────────────────────────────────────
+var conn = new signalR.HubConnectionBuilder()
+  .withUrl('/hubs/drone', {accessTokenFactory: ()=>getToken()})
+  .withAutomaticReconnect().build();
+
+// Backend rota istediğinde ORS çalıştır
+conn.on('RequestRoute', function(req) {
+  console.log('Route requested:', req);
+  var isDepot = req.isReturnToDepot;
+
+  // Reset deliveries on new cycle
+  if (isDepot) {
+    document.getElementById('phase-banner').textContent = '🏭 Returning to Depot...';
+    document.getElementById('phase-banner').className = 'phase-banner ph-depot';
+  }
+
+  fetchAndSendRoute(req.fromLat, req.fromLng, req.toLat, req.toLng, isDepot).then(function() {
+    if (isDepot) {
+      // Reset delivery statuses for new cycle
+      setTimeout(function() {
+        deliveries.forEach(function(d){ d.status=0; });
+        activeIdx = 0;
+        renderDeliveries();
+      }, 1000);
+    }
+  });
+});
+
+conn.on('TelemetryUpdate', function(d) {
+  document.getElementById('conn-dot').classList.remove('off');
+  document.getElementById('conn-text').textContent = 'Live connection active';
+
+  droneMarker.setLatLng([d.latitude, d.longitude]);
+  if (followDrone) map.panTo([d.latitude, d.longitude], {animate:true, duration:0.3});
+
+  var vLat = d.vehicleLat || lastVehicleLat;
+  var vLng = d.vehicleLng || lastVehicleLng;
+  vehicleMarker.setLatLng([vLat, vLng]);
+
+  if (Math.abs(vLat-lastVehicleLat)>0.00001 || Math.abs(vLng-lastVehicleLng)>0.00001) {
+    vehicleRoutePoints.push([vLat, vLng]);
+    if (vehicleRoutePoints.length>1000) vehicleRoutePoints.shift();
+    vehicleRouteLine.setLatLngs(vehicleRoutePoints);
+  }
+  lastVehicleLat=vLat; lastVehicleLng=vLng;
+
+  droneRoutePoints.push([d.latitude, d.longitude]);
+  if (droneRoutePoints.length>1000) droneRoutePoints.shift();
+  droneRouteLine.setLatLngs(droneRoutePoints);
+
+  var droneDist = calcDist(d.latitude, d.longitude, vLat, vLng);
+  if (droneDist>50) droneToVehicle.setLatLngs([[d.latitude,d.longitude],[vLat,vLng]]);
+  else droneToVehicle.setLatLngs([]);
+
+  // Delivery status update
+  if (activeIdx < deliveries.length) {
+    var del = deliveries[activeIdx];
+    var distToBase = calcDist(vLat, vLng, del.baseLat, del.baseLng);
+    var distToDest = calcDist(d.latitude, d.longitude, del.destLat, del.destLng);
+
+    if (droneDist<50 && distToBase>100 && del.status<1) { del.status=1; renderDeliveries(); }
+    if (droneDist<50 && distToBase<=100 && del.status<2) { del.status=2; renderDeliveries(); }
+    if (droneDist>100 && del.status<2) { del.status=2; renderDeliveries(); }
+    if (distToDest<20 && del.status<3) { del.status=3; renderDeliveries(); activeIdx++; }
+
+    document.getElementById('d-dist').textContent = distToDest+' m';
+
+    // Phase banner
+    var phase = droneDist<50 ? (distToBase>100?'vehicle':'at_base') : (distToDest < droneDist ? 'drone':'returning');
+    if (phase!==lastPhase) {
+      lastPhase=phase;
+      var b=document.getElementById('phase-banner');
+      if (phase==='vehicle')  { b.textContent='🚐 Vehicle on Road Route'; b.className='phase-banner ph-vehicle'; }
+      else if (phase==='drone') { b.textContent='🚁 Drone Flying Off-Road!'; b.className='phase-banner ph-drone'; }
+      else if (phase==='returning') { b.textContent='🚁 Drone Returning to Vehicle'; b.className='phase-banner ph-return'; }
+    }
+  } else {
+    document.getElementById('d-dist').textContent = '-';
+  }
+
+  document.getElementById('d-alt').textContent   = d.altitude+' m';
+  document.getElementById('d-speed').textContent = d.speed+' m/s';
+  var bat=d.batteryPercent;
+  document.getElementById('d-bat').innerHTML='<span style="color:'+(bat<20?'#f85149':bat<40?'#d29922':'#3fb950')+'">'+bat+'%</span>';
+  document.getElementById('d-mode').innerHTML = d.flightMode==='Normal'
+    ? '<span class="badge g">Normal</span>'
+    : d.flightMode==='ReturnToHome'
+    ? '<span class="badge y">RTH</span>'
+    : '<span class="badge r">Failsafe</span>';
+  document.getElementById('v-dist').textContent=droneDist+' m';
+  document.getElementById('v-status').innerHTML=droneDist<50
+    ? '<span class="badge g">At Base Point</span>'
+    : '<span class="badge b">En Route</span>';
+  document.getElementById('route-len').textContent=fmtDist(routeLen(droneRoutePoints));
+  document.getElementById('vehicle-route-len').textContent=fmtDist(routeLen(vehicleRoutePoints));
+
+  var ab=document.getElementById('alert-box');
+  if (d.obstacleDetected){ab.textContent='⚠ Obstacle Detected!';ab.className='alert-box show';}
+  else if (d.hmsMessage){ab.textContent=d.hmsMessage;ab.className='alert-box show';}
+  else {ab.className='alert-box';}
+});
+
+conn.onreconnecting(function(){ document.getElementById('conn-dot').classList.add('off'); document.getElementById('conn-text').textContent='Reconnecting...'; });
+conn.onclose(function(){ document.getElementById('conn-dot').classList.add('off'); document.getElementById('conn-text').textContent='Connection lost.'; });
+    conn.start().then(function () {
+        initNotifSignalR(conn);
+        var first = deliveries[0];
+        fetchAndSendRoute(START_LAT, START_LNG, first.baseLat, first.baseLng, false);
+    }).catch(function () { document.getElementById('conn-text').textContent = 'Connection error.'; });
+</script>
+<script src="/chat.js"></script>
+</body>
+</html>

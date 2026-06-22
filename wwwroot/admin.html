@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Drone Kurye — Admin Panel</title>
+<script src="/auth.js"></script>
+<script src="/ads.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0d1117; color: #e6edf3; font-family: 'Segoe UI', sans-serif; }
+  .page { padding: 24px 20px; }
+  h1 { font-size: 22px; font-weight: 700; margin-bottom: 6px; }
+  .subtitle { font-size: 13px; color: #8b949e; margin-bottom: 24px; }
+  .main-tabs { display: flex; gap: 0; border-bottom: 2px solid #21262d; margin-bottom: 24px; flex-wrap: wrap; }
+  .main-tab { padding: 12px 20px; font-size: 13px; font-weight: 500; cursor: pointer; color: #8b949e; border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all .2s; white-space: nowrap; }
+  .main-tab:hover { color: #e6edf3; }
+  .main-tab.active { color: #58a6ff; border-bottom-color: #58a6ff; }
+  .main-section { display: none; }
+  .main-section.active { display: block; }
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .stat-card { background: #161b22; border: 1px solid #30363d; border-radius: 10px; padding: 16px; }
+  .stat-label { font-size: 11px; color: #8b949e; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 6px; }
+  .stat-value { font-size: 28px; font-weight: 700; color: #58a6ff; }
+  .card { background: #161b22; border: 1px solid #30363d; border-radius: 10px; padding: 20px; margin-bottom: 16px; }
+  .card-title { font-size: 14px; font-weight: 600; margin-bottom: 14px; }
+  .sub-tabs { display: flex; gap: 0; margin-bottom: 16px; border-bottom: 1px solid #30363d; flex-wrap: wrap; }
+  .sub-tab { padding: 8px 16px; font-size: 12px; cursor: pointer; color: #8b949e; border-bottom: 2px solid transparent; transition: all .2s; }
+  .sub-tab.active { color: #58a6ff; border-bottom-color: #58a6ff; }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+  .table-wrap { overflow-x: auto; border-radius: 10px; border: 1px solid #30363d; }
+  table { width: 100%; border-collapse: collapse; background: #161b22; min-width: 750px; }
+  th { padding: 10px 14px; text-align: left; font-size: 12px; color: #8b949e; background: #1c2128; border-bottom: 1px solid #30363d; text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; }
+  td { padding: 10px 14px; font-size: 13px; border-bottom: 1px solid #21262d; vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #1c2128; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 500; }
+  .badge-guest      { background: #21262d; color: #8b949e; }
+  .badge-subscriber { background: #1a3a2a; color: #3fb950; }
+  .badge-admin      { background: #2d1a3a; color: #a371f7; }
+  .badge-active     { background: #1a3a2a; color: #3fb950; }
+  .badge-passive    { background: #2d1a1a; color: #f85149; }
+  .badge-free       { background: #21262d; color: #8b949e; }
+  .badge-premium    { background: #1a2a3a; color: #58a6ff; }
+  .online-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #3fb950; margin-right: 5px; animation: pulse 1.5s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1}50%{opacity:.4} }
+  .btn { padding: 6px 12px; border-radius: 6px; font-size: 12px; cursor: pointer; border: none; font-weight: 500; transition: all .2s; }
+  .btn-primary { background: #238636; color: #fff; }
+  .btn-primary:hover { background: #2ea043; }
+  .btn-danger  { background: transparent; border: 1px solid #f85149; color: #f85149; }
+  .btn-danger:hover { background: #2d1a1a; }
+  .btn-success { background: transparent; border: 1px solid #3fb950; color: #3fb950; }
+  .btn-success:hover { background: #1a3a2a; }
+  .btn-outline { background: transparent; border: 1px solid #30363d; color: #8b949e; }
+  .btn-outline:hover { border-color: #58a6ff; color: #58a6ff; }
+  input, textarea, select { background: #0d1117; border: 1px solid #30363d; border-radius: 8px; color: #e6edf3; padding: 9px 12px; font-size: 13px; outline: none; font-family: inherit; transition: border-color .2s; }
+  input:focus, textarea:focus, select:focus { border-color: #238636; }
+  .form-label { display: block; font-size: 12px; color: #8b949e; margin-bottom: 5px; text-transform: uppercase; letter-spacing: .04em; }
+  .form-group { margin-bottom: 14px; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .msg { padding: 10px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 12px; display: none; }
+  .msg.ok  { background: #1a3a2a; border: 1px solid #3fb950; color: #3fb950; display: block; }
+  .msg.err { background: #2d1a1a; border: 1px solid #f85149; color: #f85149; display: block; }
+  .sys-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #21262d; font-size: 13px; }
+  .sys-row:last-child { border-bottom: none; }
+  .sys-label { color: #8b949e; }
+  .revenue-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #21262d; }
+  .revenue-row:last-child { border-bottom: none; }
+  .notif-card { background: #0d1117; border: 1px solid #30363d; border-radius: 8px; padding: 12px 14px; margin-bottom: 8px; }
+  .notif-title { font-size: 13px; font-weight: 600; margin-bottom: 3px; }
+  .notif-body  { font-size: 12px; color: #8b949e; }
+  .empty { color: #8b949e; font-size: 13px; padding: 30px; text-align: center; }
+</style>
+</head>
+<body>
+<div id="navbar-container"></div>
+<div class="page">
+
+  <h1>⚙️ Admin Panel</h1>
+  <p class="subtitle">Drone Kurye system management</p>
+  <div id="msg-box" class="msg"></div>
+
+  <div class="main-tabs">
+    <div class="main-tab active" onclick="showMain('users',this)">👥 Users</div>
+    <div class="main-tab" onclick="showMain('stats',this)">📊 Statistics</div>
+    <div class="main-tab" onclick="showMain('notifications',this)">🔔 Notifications</div>
+    <div class="main-tab" onclick="showMain('revenue',this)">💰 Revenue</div>
+    <div class="main-tab" onclick="showMain('system',this)">🖥️ System</div>
+    <div class="main-tab" onclick="showMain('ads',this)">📢 Ads</div>
+  </div>
+
+  <!-- USERS -->
+  <div id="section-users" class="main-section active">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <div style="font-size:14px;font-weight:600">User Management</div>
+      <button class="btn btn-outline" onclick="loadUsers()">↻ Refresh</button>
+    </div>
+    <div class="sub-tabs">
+      <div class="sub-tab active" onclick="showTab('all',this)">All Users</div>
+      <div class="sub-tab" onclick="showTab('online',this)">Online</div>
+      <div class="sub-tab" onclick="showTab('active',this)">Active</div>
+      <div class="sub-tab" onclick="showTab('passive',this)">Suspended</div>
+      <div class="sub-tab" onclick="showTab('premium',this)">Premium</div>
+    </div>
+    <div id="tab-all"     class="tab-content active"><div class="empty">Loading...</div></div>
+    <div id="tab-online"  class="tab-content"></div>
+    <div id="tab-active"  class="tab-content"></div>
+    <div id="tab-passive" class="tab-content"></div>
+    <div id="tab-premium" class="tab-content"></div>
+  </div>
+
+  <!-- STATISTICS -->
+  <div id="section-stats" class="main-section">
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-label">Total Users</div><div class="stat-value" id="s-total">-</div></div>
+      <div class="stat-card"><div class="stat-label">Active Accounts</div><div class="stat-value" id="s-active" style="color:#3fb950">-</div></div>
+      <div class="stat-card"><div class="stat-label">Suspended</div><div class="stat-value" id="s-passive" style="color:#f85149">-</div></div>
+      <div class="stat-card"><div class="stat-label">Online Now</div><div class="stat-value" id="s-online" style="color:#3fb950">-</div></div>
+      <div class="stat-card"><div class="stat-label">Premium Members</div><div class="stat-value" id="s-premium" style="color:#58a6ff">-</div></div>
+      <div class="stat-card"><div class="stat-label">Telemetry Records</div><div class="stat-value" id="s-records" style="color:#a371f7">-</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">📈 Platform Overview</div>
+      <div class="sys-row"><span class="sys-label">Conversion Rate (Free → Premium)</span><span id="conversion-rate">-</span></div>
+      <div class="sys-row"><span class="sys-label">Telemetry Frequency</span><span style="color:#3fb950">Every 5 seconds</span></div>
+      <div class="sys-row"><span class="sys-label">Data Retention</span><span style="color:#8b949e">Unlimited (SQLite)</span></div>
+    </div>
+    <div class="card">
+      <div class="card-title">🚁 Drone Statistics</div>
+      <div class="sys-row"><span class="sys-label">Avg Battery</span><span id="drone-avg-bat">-</span></div>
+      <div class="sys-row"><span class="sys-label">Avg Speed</span><span id="drone-avg-speed">-</span></div>
+      <div class="sys-row"><span class="sys-label">Avg Altitude</span><span id="drone-avg-alt">-</span></div>
+      <div class="sys-row"><span class="sys-label">Max Speed Recorded</span><span id="drone-max-speed">-</span></div>
+      <div class="sys-row"><span class="sys-label">Obstacle Detections</span><span id="drone-obstacles">-</span></div>
+    </div>
+  </div>
+
+  <!-- NOTIFICATIONS -->
+  <div id="section-notifications" class="main-section">
+    <div class="card">
+      <div class="card-title">📢 Send Notification</div>
+      <div class="form-group">
+        <label class="form-label">Target Audience</label>
+        <select id="notif-target" style="width:100%">
+          <option value="all">All Users</option>
+          <option value="premium">Premium Members Only</option>
+          <option value="guests">Free Users Only</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Title</label>
+        <input type="text" id="notif-title" placeholder="Notification title..." style="width:100%">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Message</label>
+        <textarea id="notif-body" rows="3" placeholder="Notification message..." style="width:100%"></textarea>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Type</label>
+          <select id="notif-type" style="width:100%">
+            <option value="info">ℹ️ Info</option>
+            <option value="warning">⚠️ Warning</option>
+            <option value="success">✅ Success</option>
+            <option value="error">❌ Error</option>
+          </select>
+        </div>
+        <div class="form-group" style="display:flex;align-items:flex-end">
+          <button class="btn btn-primary" style="width:100%;padding:9px" onclick="sendNotification()">Send Notification</button>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">📋 Sent Notifications</div>
+      <div id="notif-list"><div class="empty">No notifications sent yet.</div></div>
+    </div>
+  </div>
+
+  <!-- REVENUE -->
+  <div id="section-revenue" class="main-section">
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-label">Est. Monthly Revenue</div><div class="stat-value" id="rev-total" style="color:#3fb950">-</div></div>
+      <div class="stat-card"><div class="stat-label">Active Premium</div><div class="stat-value" id="rev-premium" style="color:#58a6ff">-</div></div>
+      <div class="stat-card"><div class="stat-label">Free Users</div><div class="stat-value" id="rev-free" style="color:#8b949e">-</div></div>
+      <div class="stat-card"><div class="stat-label">Plan Price</div><div class="stat-value" style="font-size:18px;color:#d29922">₺49.99</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">💳 Active Subscriptions</div>
+      <div id="revenue-list"><div class="empty">Loading...</div></div>
+    </div>
+  </div>
+
+  <!-- SYSTEM -->
+  <div id="section-system" class="main-section">
+    <div class="card">
+      <div class="card-title">🚁 Simulation Control</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+        <div>
+          <div style="font-size:14px;margin-bottom:4px">Drone Simulation</div>
+          <div style="font-size:12px;color:#8b949e">DJI M300 RTK hybrid delivery simulation</div>
+        </div>
+        <span id="sim-status" style="font-size:13px;color:#8b949e">Checking...</span>
+      </div>
+      <div style="display:flex;gap:10px">
+        <button onclick="simStart()" style="flex:1;padding:10px;background:#238636;border:none;border-radius:8px;color:#fff;font-size:13px;font-weight:600;cursor:pointer">▶ Start</button>
+        <button onclick="simStop()"  style="flex:1;padding:10px;background:transparent;border:1px solid #f85149;border-radius:8px;color:#f85149;font-size:13px;font-weight:600;cursor:pointer">⏹ Stop</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">🖥️ System Information</div>
+      <div class="sys-row"><span class="sys-label">Framework</span><span>ASP.NET Core 10</span></div>
+      <div class="sys-row"><span class="sys-label">Database</span><span>SQLite (dronekurye.db)</span></div>
+      <div class="sys-row"><span class="sys-label">Real-time</span><span>SignalR WebSocket</span></div>
+      <div class="sys-row"><span class="sys-label">Authentication</span><span>JWT Bearer + BCrypt</span></div>
+      <div class="sys-row"><span class="sys-label">Payment</span><span>iyzico Sandbox</span></div>
+      <div class="sys-row"><span class="sys-label">3D Model</span><span>DJI M300 RTK (GLB — Sketchfab)</span></div>
+      <div class="sys-row"><span class="sys-label">Maps</span><span>Leaflet.js + OpenStreetMap + ORS</span></div>
+      <div class="sys-row"><span class="sys-label">Telemetry Records</span><span id="sys-records">-</span></div>
+      <div class="sys-row"><span class="sys-label">Server Time (UTC)</span><span id="sys-time">-</span></div>
+    </div>
+    <div class="card">
+      <div class="card-title" style="color:#f85149">🗑️ Danger Zone</div>
+      <div id="telemetry-size-row" class="sys-row">
+        <span class="sys-label">Telemetry DB Size</span>
+        <span id="telemetry-size-info" style="color:#8b949e">Loading...</span>
+      </div>
+      <div class="sys-row" style="flex-wrap:wrap;gap:10px">
+        <div>
+          <div style="font-size:13px;font-weight:600">Clear Telemetry History</div>
+          <div style="font-size:12px;color:#8b949e;margin-top:3px">Permanently deletes records older than the selected period.</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <select id="clear-days" style="padding:6px 10px;border-radius:6px;font-size:12px;background:#0d1117;border:1px solid #30363d;color:#e6edf3">
+            <option value="0">Delete All</option>
+            <option value="7" selected>Older than 7 days</option>
+            <option value="30">Older than 30 days</option>
+            <option value="90">Older than 90 days</option>
+          </select>
+          <button class="btn btn-danger" onclick="clearTelemetry()">Delete</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADS -->
+  <div id="section-ads" class="main-section">
+    <div class="card">
+      <div class="card-title">📢 Ad Slot Management</div>
+      <p style="font-size:12px;color:#8b949e;margin-bottom:16px">
+        Enable or disable ad slots and paste in your AdSense code.
+        Settings are saved to localStorage — backend integration can be added later.
+      </p>
+      <div id="ads-list"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+if (!requireAdmin()) throw new Error("auth");
+renderNavbar("admin");
+
+var allUsers = [];
+var notifications = [];
+
+loadStats(); loadUsers(); loadSimStatus(); loadRevenue(); loadTelemetrySize();
+setInterval(function(){ loadStats(); }, 30000);
+
+function showMain(id, el) {
+  document.querySelectorAll('.main-tab').forEach(function(t){ t.classList.remove('active'); });
+  document.querySelectorAll('.main-section').forEach(function(t){ t.classList.remove('active'); });
+  el.classList.add('active');
+  document.getElementById('section-'+id).classList.add('active');
+  if (id === 'stats')  { loadStats(); loadDroneStats(); }
+  if (id === 'system') { updateSysTime(); loadSimStatus(); }
+  if (id === 'revenue') loadRevenue();
+  if (id === 'ads') renderAdsAdmin();
+}
+
+function showTab(tab, el) {
+  document.querySelectorAll('.sub-tab').forEach(function(t){ t.classList.remove('active'); });
+  document.querySelectorAll('.tab-content').forEach(function(t){ t.classList.remove('active'); });
+  el.classList.add('active');
+  document.getElementById('tab-'+tab).classList.add('active');
+}
+
+function showMsg(type, text) {
+  var el = document.getElementById('msg-box');
+  el.textContent = text; el.className = 'msg '+type;
+  setTimeout(function(){ el.className='msg'; }, 4000);
+}
+
+async function loadStats() {
+  var res = await apiFetch('/api/Admin/stats');
+  if (!res || !res.ok) return;
+  var d = await res.json();
+  document.getElementById('s-total').textContent   = d.totalUsers;
+  document.getElementById('s-active').textContent  = d.activeUsers;
+  document.getElementById('s-passive').textContent = d.totalUsers - d.activeUsers;
+  document.getElementById('s-online').textContent  = d.onlineUsers;
+  document.getElementById('s-premium').textContent = d.premiumUsers;
+  document.getElementById('s-records').textContent = d.totalRecords;
+  if (document.getElementById('sys-records')) document.getElementById('sys-records').textContent = d.totalRecords + ' records';
+  var rate = d.totalUsers > 0 ? Math.round(d.premiumUsers / d.totalUsers * 100) : 0;
+  if (document.getElementById('conversion-rate')) document.getElementById('conversion-rate').textContent = rate + '%';
+}
+
+async function loadDroneStats() {
+  var res = await apiFetch('/api/Drone/stats');
+  if (!res || !res.ok) return;
+  var d = await res.json();
+  document.getElementById('drone-avg-bat').textContent   = (d.avgBattery||0) + '%';
+  document.getElementById('drone-avg-speed').textContent = (d.avgSpeed||0) + ' m/s';
+  document.getElementById('drone-avg-alt').textContent   = (d.avgAltitude||0) + ' m';
+  document.getElementById('drone-max-speed').textContent = (d.maxSpeed||0) + ' m/s';
+  document.getElementById('drone-obstacles').textContent = (d.obstacleCount||0) + ' times';
+}
+
+async function loadUsers() {
+  var res = await apiFetch('/api/Admin/users');
+  if (!res || !res.ok) return;
+  allUsers = await res.json();
+  renderTable('all',     allUsers);
+  renderTable('online',  allUsers.filter(function(u){ return u.isOnline; }));
+  renderTable('active',  allUsers.filter(function(u){ return u.isActive; }));
+  renderTable('passive', allUsers.filter(function(u){ return !u.isActive; }));
+  renderTable('premium', allUsers.filter(function(u){ return u.subscriptionPlan === 'Premium'; }));
+}
+
+function renderTable(tabId, users) {
+  var wrap = document.getElementById('tab-'+tabId);
+  if (!users || users.length === 0) { wrap.innerHTML = '<div class="table-wrap"><div class="empty">No users in this category.</div></div>'; return; }
+  var roleBadge = { Guest:'badge-guest', Subscriber:'badge-subscriber', Admin:'badge-admin' };
+  var planBadge = { Free:'badge-free', Premium:'badge-premium' };
+  var html = '<div class="table-wrap"><table><thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Role</th><th>Plan</th><th>Status</th><th>Online</th><th>Last Login</th><th>Actions</th></tr></thead><tbody>';
+  users.forEach(function(u) {
+    var lastLogin = u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleString('en-GB') : '-';
+    html += '<tr>';
+    html += '<td style="color:#8b949e">#'+u.id+'</td>';
+    html += '<td><strong>'+u.fullName+'</strong></td>';
+    html += '<td style="color:#8b949e;font-size:12px">'+u.email+'</td>';
+    html += '<td><span class="badge '+(roleBadge[u.role]||'badge-guest')+'">'+u.role+'</span></td>';
+    html += '<td><span class="badge '+(planBadge[u.subscriptionPlan]||'badge-free')+'">'+u.subscriptionPlan+'</span></td>';
+    html += '<td><span class="badge '+(u.isActive?'badge-active':'badge-passive')+'">'+(u.isActive?'Active':'Suspended')+'</span></td>';
+    html += '<td>'+(u.isOnline?'<span class="online-dot"></span><span style="color:#3fb950;font-size:12px">Online</span>':'<span style="color:#8b949e;font-size:12px">Offline</span>')+'</td>';
+    html += '<td style="color:#8b949e;font-size:12px">'+lastLogin+'</td>';
+    html += '<td style="white-space:nowrap">';
+    if (u.role !== 'Admin') {
+      html += '<select onchange="changeRole('+u.id+',this)" style="margin-right:6px;font-size:11px;padding:3px 6px"><option value="">Change role</option>';
+      ['Guest','Subscriber','Admin'].forEach(function(r){ html += '<option value="'+r+'"'+(u.role===r?' selected':'')+'>'+r+'</option>'; });
+      html += '</select>';
+      html += u.isActive ? '<button class="btn btn-danger" onclick="toggleActive('+u.id+')">Suspend</button>' : '<button class="btn btn-success" onclick="toggleActive('+u.id+')">Activate</button>';
+    } else { html += '<span style="color:#8b949e;font-size:12px">Protected</span>'; }
+    html += '</td></tr>';
+  });
+  html += '</tbody></table></div>';
+  wrap.innerHTML = html;
+}
+
+async function changeRole(id, sel) {
+  var role = sel.value; if (!role) return;
+  var res = await apiFetch('/api/Admin/users/'+id+'/role', {method:'PUT', body:JSON.stringify({role:role})});
+  if (!res) return;
+  var d = await res.json();
+  showMsg(res.ok?'ok':'err', d.message);
+  if (res.ok) { loadUsers(); loadStats(); } else sel.value='';
+}
+
+async function toggleActive(id) {
+  var res = await apiFetch('/api/Admin/users/'+id+'/toggle-active', {method:'PUT'});
+  if (!res) return;
+  var d = await res.json();
+  showMsg(res.ok?'ok':'err', d.message);
+  if (res.ok) { loadUsers(); loadStats(); }
+}
+
+async function loadSimStatus() {
+  var res = await apiFetch('/api/Simulation/status');
+  if (!res || !res.ok) return;
+  updateSimUI((await res.json()).isRunning);
+}
+
+function updateSimUI(r) {
+  var el = document.getElementById('sim-status');
+  el.textContent = r ? '● Running' : '● Stopped';
+  el.style.color = r ? '#3fb950' : '#f85149';
+}
+
+async function simStart() {
+  var res = await apiFetch('/api/Simulation/start', {method:'POST'});
+  if (res && res.ok) { var d = await res.json(); updateSimUI(d.isRunning); showMsg('ok', d.message); }
+}
+async function simStop() {
+  var res = await apiFetch('/api/Simulation/stop', {method:'POST'});
+  if (res && res.ok) { var d = await res.json(); updateSimUI(d.isRunning); showMsg('ok', d.message); }
+}
+
+async function sendNotification() {
+  var title  = document.getElementById('notif-title').value.trim();
+  var body   = document.getElementById('notif-body').value.trim();
+  var target = document.getElementById('notif-target').value;
+  var type   = document.getElementById('notif-type').value;
+  if (!title || !body) { showMsg('err', 'Please fill in title and message.'); return; }
+  notifications.unshift({ title, body, target, type, time: new Date() });
+  renderNotifications();
+  showMsg('ok', 'Notification sent to: ' + target);
+  document.getElementById('notif-title').value = '';
+  document.getElementById('notif-body').value  = '';
+}
+
+function renderNotifications() {
+  var el = document.getElementById('notif-list');
+  if (notifications.length === 0) { el.innerHTML = '<div class="empty">No notifications sent yet.</div>'; return; }
+  var icons = { info:'ℹ️', warning:'⚠️', success:'✅', error:'❌' };
+  var targets = { all:'All Users', premium:'Premium Members', guests:'Free Users' };
+  el.innerHTML = notifications.map(function(n) {
+    return '<div class="notif-card"><div class="notif-title">'+icons[n.type]+' '+n.title+'</div><div class="notif-body">'+n.body+'</div><div style="font-size:11px;color:#8b949e;margin-top:4px">→ '+targets[n.target]+' · '+n.time.toLocaleTimeString()+'</div></div>';
+  }).join('');
+}
+
+async function loadRevenue() {
+  var res = await apiFetch('/api/Admin/users');
+  if (!res || !res.ok) return;
+  var users = await res.json();
+  var premium = users.filter(function(u){ return u.subscriptionPlan === 'Premium'; });
+  var free    = users.filter(function(u){ return u.subscriptionPlan !== 'Premium'; });
+  var totalRev = premium.length * 49.99;
+  document.getElementById('rev-total').textContent   = '₺' + totalRev.toFixed(2);
+  document.getElementById('rev-premium').textContent = premium.length;
+  document.getElementById('rev-free').textContent    = free.length;
+  var html = premium.length === 0 ? '<div class="empty">No active subscriptions.</div>' :
+    premium.map(function(u) {
+      return '<div class="revenue-row"><div><div style="font-size:13px;font-weight:600">'+u.fullName+'</div><div style="font-size:12px;color:#8b949e">'+u.email+'</div></div><div style="text-align:right"><span class="badge badge-premium">Premium</span><div style="font-size:12px;color:#3fb950;margin-top:4px">₺49.99/mo</div></div></div>';
+    }).join('');
+  document.getElementById('revenue-list').innerHTML = html;
+}
+
+function updateSysTime() {
+  var el = document.getElementById('sys-time');
+  if (el) el.textContent = new Date().toUTCString();
+}
+
+function renderAdsAdmin() {
+  var slots = adAdmin.getSlots();
+  var container = document.getElementById('ads-list');
+  container.innerHTML = slots.map(function(slot, idx) {
+    var enabled = slot.enabled !== false;
+    return '<div style="border:1px solid #30363d;border-radius:8px;padding:16px;margin-bottom:12px">'
+      + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">'
+      + '<div>'
+      + '<div style="font-size:13px;font-weight:600">' + slot.label + '</div>'
+      + '<div style="font-size:11px;color:#8b949e;margin-top:2px">ID: ' + slot.id + ' · Page: ' + slot.page + ' · Size: ' + slot.size + '</div>'
+      + '</div>'
+      + '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12px;color:#8b949e">'
+      + '<span>' + (enabled ? '<span style="color:#3fb950">Active</span>' : 'Disabled') + '</span>'
+      + '<input type="checkbox" data-slot-idx="' + idx + '" class="ad-toggle" ' + (enabled ? 'checked' : '') + ' style="width:16px;height:16px;cursor:pointer">'
+      + '</label>'
+      + '</div>'
+      + '<label style="font-size:11px;color:#8b949e;text-transform:uppercase;letter-spacing:.04em;display:block;margin-bottom:5px">AdSense Code</label>'
+      + '<textarea data-slot-idx="' + idx + '" class="ad-code" rows="3" placeholder="<!-- Paste AdSense code here -->"'
+      + ' style="width:100%;background:#0d1117;border:1px solid #30363d;border-radius:6px;color:#e6edf3;padding:8px;font-size:12px;font-family:monospace;resize:vertical">'
+      + (slot.code || '') + '</textarea>'
+      + '<div style="display:flex;justify-content:flex-end;margin-top:8px">'
+      + '<button onclick="saveAdSlot(' + idx + ')" class="btn btn-primary">Save</button>'
+      + '</div>'
+      + '</div>';
+  }).join('');
+}
+
+function saveAdSlot(idx) {
+  var slots = adAdmin.getSlots();
+  var toggle   = document.querySelector('.ad-toggle[data-slot-idx="' + idx + '"]');
+  var codeArea = document.querySelector('.ad-code[data-slot-idx="' + idx + '"]');
+  slots[idx].enabled = toggle.checked;
+  slots[idx].code    = codeArea.value.trim();
+  adAdmin.saveSlots(slots);
+  showMsg('ok', '"' + slots[idx].label + '" saved.');
+  renderAdsAdmin();
+}
+
+async function loadTelemetrySize() {
+  try {
+    const r = await apiFetch('/api/admin/telemetry/size');
+    const d = await r.json();
+    document.getElementById('telemetry-size-info').textContent =
+      `${d.recordCount.toLocaleString()} records — ~${d.estimatedSizeMb} MB`;
+  } catch { document.getElementById('telemetry-size-info').textContent = 'Failed to load'; }
+}
+
+async function clearTelemetry() {
+  const days = parseInt(document.getElementById('clear-days').value);
+  const label = days === 0 ? 'ALL telemetry records' : `records older than ${days} days`;
+  if (!confirm(`${label} will be permanently deleted. Are you sure?`)) return;
+  try {
+    const r = await apiFetch('/api/admin/telemetry/clear', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ olderThanDays: days })
+    });
+    const d = await r.json();
+    showMsg('ok', `${d.deletedCount} records deleted.`);
+    loadTelemetrySize();
+    loadStats();
+  } catch { showMsg('err', 'Delete operation failed.'); }
+}
+</script>
+<script src="/chat.js"></script>
+</body>
+</html>

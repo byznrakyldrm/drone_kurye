@@ -1,0 +1,33 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(dotnet build *)",
+      "Bash(Stop-Process -Name \"DroneKurye\" -Force -ErrorAction SilentlyContinue)",
+      "Bash(Start-Sleep -Seconds 2)",
+      "Bash(Select-String -Pattern \"error|warning|succeeded|failed|Hata|Uyarı|Başarılı|Başarısız\")",
+      "Bash(Select-Object -Last 30)",
+      "Bash(find \"c:/Bahar_4/Drone/DroneKurye\" -type f -name \"*.html\" -o -name \"*.jsx\" -o -name \"*.tsx\" -o -name \"*.vue\" 2>/dev/null | head -30)",
+      "Read(//c/Bahar_4/Drone/DroneKurye/**)",
+      "PowerShell(Stop-Process -Name \"DroneKurye\" -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 1; cd \"c:\\\\Bahar_4\\\\Drone\\\\DroneKurye\\\\DroneKurye\"; $env:ASPNETCORE_ENVIRONMENT = \"Development\"; dotnet run --no-build 2>&1 | Select-Object -First 20)",
+      "PowerShell(Stop-Process -Name \"DroneKurye\" -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 1; cd \"c:\\\\Bahar_4\\\\Drone\\\\DroneKurye\\\\DroneKurye\"; $proc = Start-Process -FilePath \"dotnet\" -ArgumentList \"run\",\"--no-build\" -PassThru -RedirectStandardOutput \"run_out.txt\" -RedirectStandardError \"run_err.txt\"; Start-Sleep -Seconds 12; $out = Get-Content \"run_out.txt\" -ErrorAction SilentlyContinue; $err = Get-Content \"run_err.txt\" -ErrorAction SilentlyContinue; Write-Output \"=== STDOUT ===\"; $out | Select-Object -Last 15; Write-Output \"=== STDERR ===\"; $err | Select-Object -Last 10; Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue; Remove-Item \"run_out.txt\",\"run_err.txt\" -ErrorAction SilentlyContinue)",
+      "PowerShell(cd \"c:\\\\Bahar_4\\\\Drone\\\\DroneKurye\\\\DroneKurye\"; $proc = Start-Process -FilePath \"dotnet\" -ArgumentList \"run\",\"--no-build\" -PassThru -RedirectStandardOutput \"run_out.txt\" -RedirectStandardError \"run_err.txt\"; Start-Sleep -Seconds 25; $out = Get-Content \"run_out.txt\" -ErrorAction SilentlyContinue; $err = Get-Content \"run_err.txt\" -ErrorAction SilentlyContinue; Write-Output \"=== STDOUT ===\"; $out | Select-String \"Now listening|fail|Error|Groq|Gemini|AI|warn\" | Select-Object -Last 15; Write-Output \"=== STDERR \\(last 5\\) ===\"; $err | Select-Object -Last 5; Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue; Remove-Item \"run_out.txt\",\"run_err.txt\" -ErrorAction SilentlyContinue)",
+      "PowerShell(cd \"c:\\\\Bahar_4\\\\Drone\\\\DroneKurye\\\\DroneKurye\"; $proc = Start-Process -FilePath \"dotnet\" -ArgumentList \"run\",\"--no-build\" -PassThru -RedirectStandardOutput \"run_out.txt\" -RedirectStandardError \"run_err.txt\"; Start-Sleep -Seconds 35; $out = Get-Content \"run_out.txt\" -ErrorAction SilentlyContinue; Write-Output \"=== SON 20 SATIR ===\"; $out | Select-Object -Last 20; Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue; Remove-Item \"run_out.txt\",\"run_err.txt\" -ErrorAction SilentlyContinue)",
+      "PowerShell(Get-Command sqlite3 -ErrorAction SilentlyContinue)",
+      "PowerShell(cd \"c:\\\\Bahar_4\\\\Drone\\\\DroneKurye\\\\DroneKurye\"; $proc = Start-Process -FilePath \"dotnet\" -ArgumentList \"run\",\"--no-build\" -PassThru -RedirectStandardOutput \"run_out.txt\" -RedirectStandardError \"run_err.txt\"; Start-Sleep -Seconds 20; $out = Get-Content \"run_out.txt\" -ErrorAction SilentlyContinue; Write-Output \"=== SON 15 SATIR ===\"; $out | Select-Object -Last 15; Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue; Remove-Item \"run_out.txt\",\"run_err.txt\" -ErrorAction SilentlyContinue)",
+      "PowerShell(cd \"c:\\\\Bahar_4\\\\Drone\\\\DroneKurye\\\\DroneKurye\"; $proc = Start-Process -FilePath \"dotnet\" -ArgumentList \"run\",\"--no-build\" -PassThru -RedirectStandardOutput \"run_out.txt\" -RedirectStandardError \"run_err.txt\"; Start-Sleep -Seconds 18; $out = Get-Content \"run_out.txt\" -ErrorAction SilentlyContinue; Write-Output \"=== LISTENING / HATA ===\"; $out | Select-String \"Now listening|fail|crit|Groq|Gemini|AI:|Secret\" | Select-Object -First 10; Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue; Remove-Item \"run_out.txt\",\"run_err.txt\" -ErrorAction SilentlyContinue)",
+      "PowerShell(cd \"c:\\\\Bahar_4\\\\Drone\\\\DroneKurye\\\\DroneKurye\"; dotnet build 2>&1 | Where-Object { $_ -match \"error|warning CS|succeeded|failed|Hata|Başarılı\" } | Select-Object -Last 20)",
+      "PowerShell(cd \"c:\\\\Bahar_4\\\\Drone\\\\DroneKurye\\\\DroneKurye\"; dotnet build 2>&1 | Where-Object { $_ -match \"error CS|succeeded|failed|Hata\" } | Select-Object -Last 5)",
+      "PowerShell(docker version --format \"Client: {{.Client.Version}} / Server: {{.Server.Engine.Version}}\" 2>&1)",
+      "PowerShell(cd \"c:\\\\Bahar_4\\\\Drone\\\\DroneKurye\\\\DroneKurye\"; dotnet publish DroneKurye.csproj -c Release -o /tmp/publish_test 2>&1 | Where-Object { $_ -match \"error|warning CS|succeeded|failed|Hata|Başarılı\" } | Select-Object -Last 8)",
+      "PowerShell(cd \"c:\\\\Bahar_4\\\\Drone\\\\DroneKurye\\\\DroneKurye\"; dotnet publish DroneKurye.csproj -c Release -o \"$env:TEMP\\\\dk_publish_test\" 2>&1 | Select-Object -Last 5)",
+      "Bash(ls \"/c/Users/Superuser/AppData/Local/Temp/dk_publish_test/wwwroot/\" | head -10 *)",
+      "Read(//c/Users/Superuser/AppData/Local/Temp/dk_publish_test/wwwroot//**)",
+      "Read(//c/Users/Superuser/AppData/Local/Temp/dk_publish_test/wwwroot/models//**)",
+      "Bash(rm -rf \"/c/Users/Superuser/AppData/Local/Temp/dk_publish_test\")",
+      "PowerShell(cd \"c:\\\\Bahar_4\\\\Drone\\\\DroneKurye\\\\DroneKurye\"; dotnet build 2>&1 | Where-Object { $_ -match \"error CS|succeeded|Hata\" } | Select-Object -Last 3)"
+    ],
+    "additionalDirectories": [
+      "C:\\Users\\Superuser\\AppData\\Local\\Temp\\dk_publish_test"
+    ]
+  }
+}
